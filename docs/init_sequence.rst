@@ -42,7 +42,7 @@ init sequence
 
 
 
-**Vendor** to choose the vendor of the device you are building an image for.
+**Vendor** to choose the vendor of the device you are building an image for (you can use the Tab key for auto-completion).
 
 
 .. code-block:: shell
