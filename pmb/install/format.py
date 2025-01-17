@@ -25,7 +25,7 @@ def format_and_mount_boot(args: PmbArgs, device: str, boot_label: str) -> None:
     mountpoint = "/mnt/install/boot"
     filesystem = pmb.parse.deviceinfo().boot_filesystem or "ext2"
     install_fsprogs(filesystem)
-    logging.info(f"(native) format {device} (boot, {filesystem}), mount to" f" {mountpoint}")
+    logging.info(f"(native) format {device} (boot, {filesystem}), mount to {mountpoint}")
     if filesystem == "fat16":
         pmb.chroot.root(["mkfs.fat", "-F", "16", "-n", boot_label, device])
     elif filesystem == "fat32":
@@ -46,7 +46,7 @@ def format_luks_root(args: PmbArgs, device: str) -> None:
     """
     mountpoint = "/dev/mapper/pm_crypt"
 
-    logging.info(f"(native) format {device} (root, luks), mount to" f" {mountpoint}")
+    logging.info(f"(native) format {device} (root, luks), mount to {mountpoint}")
     logging.info(" *** TYPE IN THE FULL DISK ENCRYPTION PASSWORD (TWICE!) ***")
 
     # Avoid cryptsetup warning about missing locking directory
@@ -164,7 +164,7 @@ def format_and_mount_root(
             # with non-block devices, we need to explicitly set a number of
             # inodes. See #1717 and #1845 for details
             if not disk:
-                mkfs_root_args = mkfs_root_args + ["-N", "100000"]
+                mkfs_root_args = [*mkfs_root_args, "-N", "100000"]
         elif filesystem == "f2fs":
             mkfs_root_args = ["mkfs.f2fs", "-f", "-l", root_label]
         elif filesystem == "btrfs":
@@ -174,7 +174,7 @@ def format_and_mount_root(
 
         install_fsprogs(filesystem)
         logging.info(f"(native) format {device} (root, {filesystem})")
-        pmb.chroot.root(mkfs_root_args + [device])
+        pmb.chroot.root([*mkfs_root_args, device])
 
     # Mount
     mountpoint = "/mnt/install"

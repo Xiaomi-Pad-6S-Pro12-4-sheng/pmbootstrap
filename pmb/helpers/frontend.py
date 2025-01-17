@@ -7,7 +7,7 @@ from pmb.helpers import logging
 import os
 from pathlib import Path
 import sys
-from typing import cast, Any, NoReturn
+from typing import Any, NoReturn
 
 import pmb.aportgen
 import pmb.build
@@ -19,7 +19,7 @@ import pmb.chroot.other
 import pmb.ci
 import pmb.config
 from pmb.core import Config
-from pmb.types import Env, PmbArgs, RunOutputType
+from pmb.types import Env, PmbArgs
 import pmb.export
 import pmb.flasher
 import pmb.helpers.aportupgrade
@@ -174,7 +174,7 @@ def chroot(args: PmbArgs) -> None:
         and chroot != Chroot.native()
         and chroot.type not in [ChrootType.BUILDROOT, ChrootType.IMAGE]
     ):
-        raise RuntimeError("--user is only supported for native or" " buildroot_* chroots.")
+        raise RuntimeError("--user is only supported for native or buildroot_* chroots.")
     if args.xauth and chroot != Chroot.native():
         raise RuntimeError("--xauth is only supported for native chroot.")
 
@@ -213,16 +213,13 @@ def chroot(args: PmbArgs) -> None:
 
     pmb.helpers.apk.update_repository_list(chroot.path, user_repository=True)
 
-    # TODO: Maybe this could be done better.
-    output_type = cast(RunOutputType, args.output)
-
     # Run the command as user/root
     if user:
         logging.info(f"({chroot}) % su pmos -c '" + " ".join(args.command) + "'")
-        pmb.chroot.user(args.command, chroot, output=output_type, env=env)
+        pmb.chroot.user(args.command, chroot, output=args.output, env=env)
     else:
         logging.info(f"({chroot}) % " + " ".join(args.command))
-        pmb.chroot.root(args.command, chroot, output=output_type, env=env)
+        pmb.chroot.root(args.command, chroot, output=args.output, env=env)
 
 
 def config(args: PmbArgs) -> None:
@@ -285,9 +282,13 @@ def config(args: PmbArgs) -> None:
 
 
 def repo_missing(args: PmbArgs) -> None:
-    if args.arch is None or isinstance(args.package, list):
+    if args.arch is None:
         raise AssertionError
-    missing = pmb.helpers.repo_missing.generate(args.arch, args.overview, args.package, args.built)
+    if args.built:
+        logging.warning(
+            "WARNING: --built is deprecated (bpo#148: this warning is expected on build.postmarketos.org for now)"
+        )
+    missing = pmb.helpers.repo_missing.generate(args.arch)
     print(json.dumps(missing, indent=4))
 
 
@@ -300,19 +301,17 @@ def install(args: PmbArgs) -> None:
     device = config.device
     deviceinfo = pmb.parse.deviceinfo(device)
     if args.no_fde:
-        logging.warning("WARNING: --no-fde is deprecated," " as it is now the default.")
+        logging.warning("WARNING: --no-fde is deprecated, as it is now the default.")
     if args.rsync and args.full_disk_encryption:
-        raise ValueError("Installation using rsync is not compatible with full" " disk encryption.")
+        raise ValueError("Installation using rsync is not compatible with full disk encryption.")
     if args.rsync and not args.disk:
         raise ValueError("Installation using rsync only works with --disk.")
 
     if args.rsync and args.filesystem == "btrfs":
-        raise ValueError(
-            "Installation using rsync" " is not currently supported on btrfs filesystem."
-        )
+        raise ValueError("Installation using rsync is not currently supported on btrfs filesystem.")
 
     pmb.helpers.pmaports.require_bootstrap(
-        deviceinfo.arch, f"do 'pmbootstrap install' for {deviceinfo.arch}" " (deviceinfo_arch)"
+        deviceinfo.arch, f"do 'pmbootstrap install' for {deviceinfo.arch} (deviceinfo_arch)"
     )
 
     # On-device installer checks
@@ -331,20 +330,20 @@ def install(args: PmbArgs) -> None:
                 " --android-recovery-zip (patches welcome)"
             )
         if args.no_image:
-            raise ValueError("--on-device-installer cannot be combined with" " --no-image")
+            raise ValueError("--on-device-installer cannot be combined with --no-image")
         if args.rsync:
-            raise ValueError("--on-device-installer cannot be combined with" " --rsync")
+            raise ValueError("--on-device-installer cannot be combined with --rsync")
         if args.filesystem:
-            raise ValueError("--on-device-installer cannot be combined with" " --filesystem")
+            raise ValueError("--on-device-installer cannot be combined with --filesystem")
 
         if deviceinfo.cgpt_kpart:
-            raise ValueError("--on-device-installer cannot be used with" " ChromeOS devices")
+            raise ValueError("--on-device-installer cannot be used with ChromeOS devices")
     else:
         if args.ondev_cp:
             raise ValueError("--cp can only be combined with --ondev")
         if args.ondev_no_rootfs:
             raise ValueError(
-                "--no-rootfs can only be combined with --ondev." " Do you mean --no-image?"
+                "--no-rootfs can only be combined with --ondev. Do you mean --no-image?"
             )
     if args.ondev_no_rootfs:
         _install_ondev_verify_no_rootfs(device, args.ondev_cp)
@@ -373,7 +372,7 @@ def install(args: PmbArgs) -> None:
     # Android recovery zip related
     if args.android_recovery_zip and args.filesystem:
         raise ValueError(
-            "--android-recovery-zip cannot be combined with" " --filesystem (patches welcome)"
+            "--android-recovery-zip cannot be combined with --filesystem (patches welcome)"
         )
     if args.android_recovery_zip and args.full_disk_encryption:
         logging.info(
@@ -441,7 +440,7 @@ def newapkbuild(args: PmbArgs) -> None:
     # Sanity check: -n is only allowed with SRCURL
     if args.pkgname and not is_url:
         raise RuntimeError(
-            "You can only specify a pkgname (-n) when using" " SRCURL as last parameter."
+            "You can only specify a pkgname (-n) when using SRCURL as last parameter."
         )
 
     # Passthrough: Strings (e.g. -d "my description")
@@ -584,7 +583,7 @@ def ci(args: PmbArgs) -> None:
     scripts_selected = {}
     if args.scripts:
         if args.all:
-            raise RuntimeError("Combining --all with script names doesn't" " make sense")
+            raise RuntimeError("Combining --all with script names doesn't make sense")
         for script in args.scripts:
             if script not in scripts_available:
                 logging.error(

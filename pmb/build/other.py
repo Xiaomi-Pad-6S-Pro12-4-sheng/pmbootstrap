@@ -105,7 +105,7 @@ def get_status(arch: Arch | None, apkbuild: Apkbuild) -> BuildStatus:
     if arch and not pmb.helpers.pmaports.check_arches(apkbuild["arch"], arch):
         logging.verbose(
             f"{package}: build is not necessary, because pmaport"
-            " can't be built for {arch}. Using Alpine's binary"
+            f" can't be built for {arch}. Using Alpine's binary"
             " package."
         )
         return BuildStatus.CANT_BUILD
@@ -218,7 +218,7 @@ def configure_ccache(chroot: Chroot = Chroot.native(), verify: bool = False) -> 
                     return
     if verify:
         raise RuntimeError(
-            f"Failed to configure ccache: {path}\nTry to" " delete the file (or zap the chroot)."
+            f"Failed to configure ccache: {path}\nTry to delete the file (or zap the chroot)."
         )
 
     # Set the size and verify

@@ -40,9 +40,7 @@ def partitions_mount(device: str, layout: PartitionLayout, disk: Path | None) ->
         if os.path.exists(f"{partition_prefix}1"):
             found = True
             break
-        logging.debug(
-            f"NOTE: ({i + 1}/{tries}) failed to find the install " "partition. Retrying..."
-        )
+        logging.debug(f"NOTE: ({i + 1}/{tries}) failed to find the install partition. Retrying...")
         time.sleep(0.1)
 
     if not found:
@@ -77,9 +75,9 @@ def partition(layout: PartitionLayout, size_boot: int, size_reserve: int) -> Non
     :param size_reserve: empty partition between root and boot in MiB (pma#463)
     """
     # Convert to MB and print info
-    mb_boot = f"{round(size_boot)}M"
-    mb_reserved = f"{round(size_reserve)}M"
-    mb_root_start = f"{round(size_boot) + round(size_reserve)}M"
+    mb_boot = f"{size_boot}M"
+    mb_reserved = f"{size_reserve}M"
+    mb_root_start = f"{size_boot + size_reserve}M"
     logging.info(
         f"(native) partition /dev/install (boot: {mb_boot},"
         f" reserved: {mb_reserved}, root: the rest)"
@@ -120,7 +118,7 @@ def partition(layout: PartitionLayout, size_boot: int, size_reserve: int) -> Non
         commands += [["set", str(layout["boot"]), "boot", "on"]]
 
     for command in commands:
-        pmb.chroot.root(["parted", "-s", "/dev/install"] + command, check=False)
+        pmb.chroot.root(["parted", "-s", "/dev/install", *command], check=False)
 
 
 def partition_cgpt(layout: PartitionLayout, size_boot: int, size_reserve: int) -> None:
@@ -149,8 +147,8 @@ def partition_cgpt(layout: PartitionLayout, size_boot: int, size_reserve: int) -
     }
 
     # Convert to MB and print info
-    mb_boot = f"{round(size_boot)}M"
-    mb_reserved = f"{round(size_reserve)}M"
+    mb_boot = f"{size_boot}M"
+    mb_reserved = f"{size_reserve}M"
     logging.info(
         f"(native) partition /dev/install (boot: {mb_boot},"
         f" reserved: {mb_reserved}, root: the rest)"

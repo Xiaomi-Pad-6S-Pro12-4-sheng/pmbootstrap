@@ -1,6 +1,8 @@
 # Copyright 2023 Oliver Smith
 # SPDX-License-Identifier: GPL-3.0-or-later
 import datetime
+import functools
+import operator
 from typing import Any, TypedDict
 from collections.abc import Callable
 from pmb.build.other import BuildStatus
@@ -85,9 +87,9 @@ def get_depends(context: Context, apkbuild: dict[str, Any]) -> list[str]:
     ret = sorted(set(ret))
 
     # Don't recurse forever when a package depends on itself (#948)
-    for pkgname in [apkbuild["pkgname"]] + list(apkbuild["subpackages"].keys()):
+    for pkgname in [apkbuild["pkgname"], *apkbuild["subpackages"].keys()]:
         if pkgname in ret:
-            logging.verbose(apkbuild["pkgname"] + ": ignoring dependency on" " itself: " + pkgname)
+            logging.verbose(apkbuild["pkgname"] + ": ignoring dependency on itself: " + pkgname)
             ret.remove(pkgname)
 
     # FIXME: is this needed? is this sensible?
@@ -222,7 +224,7 @@ class BuildQueueItem(TypedDict):
 def has_cyclical_dependency(
     unmet_deps: dict[str, list[str]], item: BuildQueueItem, dep: str
 ) -> bool:
-    pkgnames = [item["name"]] + list(item["apkbuild"]["subpackages"].keys())
+    pkgnames = [item["name"], *item["apkbuild"]["subpackages"].keys()]
 
     for pkgname in pkgnames:
         if pkgname in unmet_deps.get(dep, []):
@@ -391,8 +393,10 @@ def process_package(
 
     # Also traverse subpackage depends, they shouldn't be included in base_depends since they
     # aren't needed for building (and can conflict with depends for other subpackages)
-    depends += sum(
-        map(lambda sp: sp["depends"] if sp else [], base_apkbuild["subpackages"].values()), []
+    depends += functools.reduce(
+        operator.iadd,
+        map(lambda sp: sp["depends"] if sp else [], base_apkbuild["subpackages"].values()),
+        [],
     )
 
     parent = pkgname
@@ -434,8 +438,10 @@ def process_package(
             )
             queue_build(aports, apkbuild, deps, cross)
 
-            subpkg_deps: list[str] = sum(
-                map(lambda sp: sp["depends"] if sp else [], apkbuild["subpackages"].values()), []
+            subpkg_deps: list[str] = functools.reduce(
+                operator.iadd,
+                map(lambda sp: sp["depends"] if sp else [], apkbuild["subpackages"].values()),
+                [],
             )
             logging.verbose(
                 f"{arch}/{dep}: Inserting {len(deps)} dependencies and {len(subpkg_deps)} from subpackages"

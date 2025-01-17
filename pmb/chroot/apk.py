@@ -54,7 +54,7 @@ def check_min_version(chroot: Chroot = Chroot.native()) -> None:
     version_installed = installed_pkgs["apk-tools"].version
     pmb.helpers.apk.check_outdated(
         version_installed,
-        "Delete your http cache and zap all chroots, then try again:" " 'pmbootstrap zap -hc'",
+        "Delete your http cache and zap all chroots, then try again: 'pmbootstrap zap -hc'",
     )
 
 
@@ -125,8 +125,6 @@ def packages_get_locally_built_apks(package_list: list[str], arch: Arch) -> list
     return local
 
 
-# FIXME: list[Sequence[PathString]] weirdness
-# mypy: disable-error-code="operator"
 def install_run_apk(
     to_add: list[str], to_add_local: list[Path], to_del: list[str], chroot: Chroot
 ) -> None:
@@ -149,18 +147,18 @@ def install_run_apk(
         if package.startswith("-"):
             raise ValueError(f"Invalid package name: {package}")
 
-    commands: list[Sequence[PathString]] = [["add"] + to_add]
+    commands: list[Sequence[PathString]] = [["add", *to_add]]
 
     # Use a virtual package to mark only the explicitly requested packages as
     # explicitly installed, not the ones in to_add_local
     if to_add_local:
         commands += [
-            ["add", "-u", "--virtual", ".pmbootstrap"] + local_add,
+            ["add", "-u", "--virtual", ".pmbootstrap", *local_add],
             ["del", ".pmbootstrap"],
         ]
 
     if to_del:
-        commands += [["del"] + to_del]
+        commands += [["del", *to_del]]
 
     channel = pmb.config.pmaports.read_config()["channel"]
     # There are still some edgecases where we manage to get here while the chroot is not
@@ -173,16 +171,16 @@ def install_run_apk(
         pmb.chroot.init(chroot)
 
     # FIXME: use /mnt/pmb… until MR 2351 is reverted (pmb#2388)
-    user_repo = []
+    user_repo: list[PathString] = []
     for channel in pmb.config.pmaports.all_channels():
         user_repo += ["--repository", context.config.work / "packages" / channel]
 
     for i, command in enumerate(commands):
-        command = user_repo + command
+        command = [*user_repo, *command]
 
         # Ignore missing repos before initial build (bpo#137)
         if os.getenv("PMB_APK_FORCE_MISSING_REPOSITORIES") == "1":
-            command = ["--force-missing-repositories"] + command
+            command = ["--force-missing-repositories", *command]
 
         # Virtual package related commands don't actually install or remove
         # packages, but only mark the right ones as explicitly installed.
@@ -208,7 +206,7 @@ def install(packages: list[str], chroot: Chroot, build: bool = True, quiet: bool
     context = get_context()
 
     if not packages:
-        logging.verbose("pmb.chroot.apk.install called with empty packages list," " ignoring")
+        logging.verbose("pmb.chroot.apk.install called with empty packages list, ignoring")
         return
 
     # Initialize chroot

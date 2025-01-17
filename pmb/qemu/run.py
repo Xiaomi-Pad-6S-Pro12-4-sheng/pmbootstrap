@@ -164,13 +164,12 @@ def command_qemu(
 
         if "gtk" in args.qemu_display:
             gdk_cache = create_gdk_loader_cache(args)
-            # FIXME: why does mypy think the values here should all be paths??
             env.update(
                 {
-                    "GTK_THEME": "Default",  # type: ignore[dict-item]
-                    "GDK_PIXBUF_MODULE_FILE": str(gdk_cache),  # type: ignore[dict-item]
+                    "GTK_THEME": "Default",
+                    "GDK_PIXBUF_MODULE_FILE": str(gdk_cache),
                     "XDG_DATA_DIRS": ":".join(
-                        [  # type: ignore[dict-item]
+                        [
                             str(chroot_native / "usr/local/share"),
                             str(chroot_native / "usr/share"),
                         ]
@@ -301,7 +300,7 @@ def resize_image(img_size_new: str, img_path: Path) -> None:
     img_size = os.path.getsize(img_path)
 
     # Make sure we have at least 1 integer followed by either M or G
-    pattern = re.compile("^[0-9]+[M|G]$")
+    pattern = re.compile(r"^[0-9]+[M|G]$")
     if not pattern.match(img_size_new):
         raise RuntimeError("IMAGE_SIZE must be in [M]iB or [G]iB, e.g. 2048M or 2G")
 

@@ -4,7 +4,7 @@
 from copy import deepcopy
 import enum
 import multiprocessing
-from typing import Any, TypedDict
+from typing import Any, ClassVar, TypedDict
 from pathlib import Path
 import os
 
@@ -47,7 +47,9 @@ class AutoZapConfig(enum.Enum):
 
 
 class Config:
-    aports: list[Path] = [
+    # This is a class variable that gets treated as an instance variable. It's wrong, but since we
+    # only ever have one config (for now?) it doesn't cause any issues. Would be good to fix though.
+    aports: list[Path] = [  # noqa: RUF012
         Path(os.path.expanduser("~") + "/.local/var/pmbootstrap/cache_git/pmaports")
     ]
     boot_size: int = 256
@@ -63,13 +65,13 @@ class Config:
     kernel: str = "stable"
     keymap: str = ""
     locale: str = "en_US.UTF-8"
-    mirrors: Mirrors = {
+    mirrors: ClassVar[Mirrors] = {
         "alpine_custom": "none",
         "alpine": "http://dl-cdn.alpinelinux.org/alpine/",
         "pmaports_custom": "none",
         "pmaports": "http://mirror.postmarketos.org/postmarketos/",
         "systemd_custom": "none",
-        "systemd": "http://mirror.postmarketos.org/postmarketos/staging/systemd/",
+        "systemd": "http://mirror.postmarketos.org/postmarketos/extra-repos/systemd/",
     }
     qemu_redir_stdio: bool = False
     ssh_key_glob: str = "~/.ssh/*.pub"
@@ -84,7 +86,7 @@ class Config:
     # automatically zap chroots that are for the wrong channel
     auto_zap_misconfigured_chroots: AutoZapConfig = AutoZapConfig.NO
 
-    providers: dict[str, str] = {}
+    providers: ClassVar[dict[str, str]] = {}
 
     def __init__(self) -> None:
         # Make sure we aren't modifying the class defaults
