@@ -94,6 +94,7 @@ deviceinfo_keys = [
     "boot_filesystem",
     "root_filesystem",
     "rootfs_image_sector_size",
+    "bootfs_image_sector_size",
     "sd_embed_firmware",
     "sd_embed_firmware_step_size",
     "partition_blacklist",
