@@ -14,7 +14,7 @@ import pmb.config.pmaports
 import pmb.build
 from pmb.core.context import get_context
 
-su_cmd = "_su=$(command -v sudo >/dev/null && echo sudo || echo doas); $_su"
+su_cmd = "_su=$(command -v sudo >/dev/null && echo sudo || command -v doas >/dev/null && echo doas || echo run0); $_su"
 
 
 def scp_abuild_key(args: PmbArgs, user: str, host: str, port: str) -> None:

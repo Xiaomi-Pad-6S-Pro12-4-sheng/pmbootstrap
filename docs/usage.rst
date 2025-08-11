@@ -152,7 +152,7 @@ pmbootstrap requires the following:
   * git
   * ps
   * tar
-  * sudo or doas
+  * sudo, doas, or run0
 
 
 .. _pmbootstrap: https://wiki.postmarketos.org/wiki/Pmbootstrap#Using_pmbootstrap
