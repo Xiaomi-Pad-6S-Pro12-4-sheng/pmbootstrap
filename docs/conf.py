@@ -60,6 +60,8 @@ html_theme_options: dict[str, Any] = {
 # Output file base name for HTML help builder.
 htmlhelp_basename = "pmbootstrapdoc"
 
+html_logo = 'pmos_logo.svg'
+
 html_theme_options = {
     "display_version": True,
     "style_external_links": True,
