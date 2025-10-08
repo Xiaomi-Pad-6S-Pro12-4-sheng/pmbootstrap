@@ -17,7 +17,7 @@ either by running the non-interactive `pmbootstrap config` command or by editing
 [mirrors.alpinelinux.org](https://mirrors.alpinelinux.org) and
 [mirrors.postmarketos.org](https://mirrors.postmarketos.org).
 
-### Change the mirrors non-interactively
+### Change the mirrors interactively
 
 ```sh
 pmbootstrap config mirrors.alpine http://uk.alpinelinux.org/alpine/
@@ -56,6 +56,12 @@ you want to use in addition to the postmarketOS binary package repository.
 pmbootstrap config mirrors.pmaports_custom http://custom-repository-here
 pmbootstrap config mirrors.systemd_custom http://custom-repository-here/extra-repos/systemd
 ```
+
+### Installing keys
+
+`pmbootstrap install` will automatically use and install keys in
+`$WORKDIR/config_apk_keys`. Any keys used to sign custom mirrors should be
+placed here before running `pmbootstrap install`.
 
 ### Bootstrapping a repository for an additional architecture
 
