@@ -24,6 +24,8 @@ def list_ui(arch: Arch) -> list[tuple[str, str]]:
         )
     ]
     for path in sorted(pkgrepo_iglob("main/postmarketos-ui-*")):
+        if not (path / "APKBUILD").exists():
+            continue
         apkbuild = pmb.parse.apkbuild(path)
         ui = os.path.basename(path).split("-", 2)[2]
         if pmb.helpers.package.check_arch(apkbuild["pkgname"], arch):
