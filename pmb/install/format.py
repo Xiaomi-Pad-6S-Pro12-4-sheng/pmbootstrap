@@ -22,9 +22,6 @@ def format_and_mount_boot(args: PmbArgs, device: str, boot_label: str) -> None:
     """
     :param device: boot partition on install block device (e.g. /dev/installp1)
     :param boot_label: label of the root partition (e.g. "pmOS_boot")
-
-    When adjusting this function, make sure to also adjust
-    ondev-prepare-internal-storage.sh in postmarketos-ondev.git!
     """
     mountpoint = "/mnt/install/boot"
     filesystem = pmb.parse.deviceinfo().boot_filesystem or "ext2"
@@ -226,8 +223,14 @@ def format(
     :param disk: path to disk block device (e.g. /dev/mmcblk0) or None
     """
     if layout:
-        root_dev = f"/dev/installp{layout['root']}"
-        boot_dev = f"/dev/installp{layout['boot']}"
+        uses_prep = layout["prep"] is not None
+
+        if not uses_prep:
+            root_dev = f"/dev/installp{layout['root']}"
+            boot_dev = f"/dev/installp{layout['boot']}"
+        else:
+            root_dev = f"/dev/installp{layout['root']}"
+            boot_dev = None
     else:
         root_dev = "/dev/install"
         boot_dev = None
