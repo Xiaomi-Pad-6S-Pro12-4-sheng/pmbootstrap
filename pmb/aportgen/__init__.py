@@ -137,6 +137,8 @@ def generate(
     # Move to the aports folder
     if os.path.exists(path_target):
         pmb.helpers.run.user(["rm", "-r", path_target])
+    if not os.path.exists(os.path.dirname(path_target)):
+        pmb.helpers.run.user(["mkdir", "-p", os.path.dirname(path_target)])
     pmb.helpers.run.user(["mv", aportgen, path_target])
 
     logging.info(f"*** pmaport generated: {path_target}")
